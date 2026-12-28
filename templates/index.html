@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="color-scheme" content="light dark">
+    <meta name="color-scheme" content="dark light">
     <title>LingoLyrics · Listen a little closer</title>
     <link rel="icon"
           href="{{ url_for('static', path='favicon.svg') }}"
@@ -15,38 +15,24 @@
   <body hx-indicator="#busy"
         hx-disabled-elt="button[hx-get], button[hx-post], button[type=submit]">
     <a class="skip-link" href="#workspace">Skip to lyrics</a>
-    <div class="app-shell">
-      <header class="topbar">
-        <div class="topbar-left">
-          <a class="brand" href="/" aria-label="LingoLyrics home">
-            <span class="brand-mark" aria-hidden="true">
-              <span class="brand-disc"></span>
-            </span>
-            <span class="brand-wordmark">lingolyrics<span class="brand-dot">.</span></span>
-          </a>
-          <span class="topbar-tagline">Listen a little <em>closer.</em></span>
-        </div>
-        <div class="topbar-right">
-          <div class="status-pills" aria-label="Configured integrations">
-            <span class="status-pill {{ 'is-ready' if openrouter_configured else '' }}">
-              <span class="status-dot" aria-hidden="true"></span>OpenRouter
-            </span>
-            <span class="status-pill {{ 'is-ready' if gemini_configured else '' }}">
-              <span class="status-dot" aria-hidden="true"></span>Gemini
-            </span>
-            <span class="status-pill {{ 'is-ready' if spotify_configured else '' }}">
-              <span class="status-dot" aria-hidden="true"></span>Spotify
-            </span>
-          </div>
-          <button class="icon-button theme-toggle"
-                  id="theme-toggle"
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="/" aria-label="LingoLyrics home">
+          <span class="brand-mark" aria-hidden="true">
+            <span class="brand-ring"></span>
+            <span class="brand-core"></span>
+          </span>
+          <span class="brand-name">LingoLyrics</span>
+        </a>
+        <div class="topbar-actions">
+          <button class="nav-pill"
+                  id="open-search"
                   type="button"
-                  aria-label="Switch color theme"
-                  aria-pressed="false"
-                  title="Switch light or dark theme">
-            <svg class="icon-moon"
-                 width="17"
-                 height="17"
+                  aria-label="Find song"
+                  aria-haspopup="dialog"
+                  aria-controls="search-drawer">
+            <svg width="14"
+                 height="14"
                  viewBox="0 0 24 24"
                  fill="none"
                  stroke="currentColor"
@@ -54,11 +40,46 @@
                  stroke-linecap="round"
                  stroke-linejoin="round"
                  aria-hidden="true">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
+            <span>Find song</span>
+          </button>
+          <button class="nav-pill"
+                  id="open-settings"
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-controls="settings-drawer">
+            <svg width="14"
+                 height="14"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+            <span id="settings-summary">Settings</span>
+          </button>
+          <button class="icon-btn"
+                  id="theme-toggle"
+                  type="button"
+                  aria-label="Switch color theme"
+                  aria-pressed="false"
+                  title="Switch light or dark theme">
             <svg class="icon-sun"
-                 width="17"
-                 height="17"
+                 width="16"
+                 height="16"
                  viewBox="0 0 24 24"
                  fill="none"
                  stroke="currentColor"
@@ -76,247 +97,257 @@
               <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
               <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
             </svg>
-          </button>
-          <a class="button quiet compact" href="{{ url_for('spotify_login') }}">
-            Connect Spotify
-            <svg width="13"
-                 height="13"
+            <svg class="icon-moon"
+                 width="16"
+                 height="16"
                  viewBox="0 0 24 24"
                  fill="none"
                  stroke="currentColor"
-                 stroke-width="2.2"
+                 stroke-width="2"
                  stroke-linecap="round"
                  stroke-linejoin="round"
                  aria-hidden="true">
-              <line x1="7" y1="17" x2="17" y2="7"></line>
-              <polyline points="7 7 17 7 17 17"></polyline>
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
+          </button>
+          <a class="nav-link {{ 'is-connected' if spotify_configured else '' }}"
+             href="{{ url_for('spotify_login') }}">
+            <span class="dot" aria-hidden="true"></span>
+            Spotify
           </a>
         </div>
-      </header>
-      <main>
-        <div class="layout">
-          <aside class="sidebar" aria-label="Song and translation settings">
-            <section class="panel source-panel">
-              <div class="section-heading">
-                <span class="step">01</span>
-                <h2>Find a song</h2>
-              </div>
-              <button class="button primary full"
-                      type="button"
-                      hx-get="/get-song-and-lyrics"
-                      hx-target="#workspace"
-                      hx-disabled-elt="this">
-                <svg width="15"
-                     height="15"
-                     viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="2.2"
-                     stroke-linecap="round"
-                     stroke-linejoin="round"
-                     aria-hidden="true">
-                  <polyline points="23 4 23 10 17 10"></polyline>
-                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-                </svg>
-                Load from Spotify
-              </button>
-              <p class="helper center">Pull the active Spotify track with synced timing.</p>
-              <div class="divider">
-                <span>or search manually</span>
-              </div>
-              <form hx-post="/search" hx-target="#workspace">
-                <label for="song-title">Song title</label>
-                <input id="song-title"
-                       name="title"
-                       placeholder="e.g. Imagine"
-                       required
-                       maxlength="200">
-                <label for="song-artist">Artist</label>
-                <input id="song-artist"
-                       name="artist"
-                       placeholder="e.g. John Lennon"
-                       required
-                       maxlength="200">
-                <button class="button secondary full" type="submit">
-                  Find lyrics
-                  <svg width="14"
-                       height="14"
-                       viewBox="0 0 24 24"
-                       fill="none"
-                       stroke="currentColor"
-                       stroke-width="2.2"
-                       stroke-linecap="round"
-                       stroke-linejoin="round"
-                       aria-hidden="true">
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                    <polyline points="12 5 19 12 12 19"></polyline>
-                  </svg>
-                </button>
-              </form>
-              <button class="demo-trigger"
-                      type="button"
-                      hx-post="/demo"
-                      hx-target="#workspace">
-                <span>Just exploring? Try the demo</span>
-                <span aria-hidden="true">→</span>
-              </button>
-            </section>
-            <section class="panel settings-panel">
-              <div class="section-heading">
-                <span class="step">02</span>
-                <h2>Studio settings</h2>
-              </div>
-              <form id="settings-form"
-                    hx-post="/preferences"
-                    hx-target="#settings-status"
-                    data-openrouter-ready="{{ 'true' if openrouter_configured else 'false' }}"
-                    data-gemini-ready="{{ 'true' if gemini_configured else 'false' }}">
-                <label for="profile">Translation model</label>
-                <select id="profile" name="profile">
-                  <optgroup label="OpenRouter · Latest &amp; Cheap">
-                    {% for key, item in translation_profiles.items() %}
-                      {% if item.provider == "openrouter" %}
-                        <option value="{{ key }}"
-                                data-provider="openrouter"
-                                {% if key == prefs.translation_profile %}selected{% endif %}>{{ item.name }}</option>
-                      {% endif %}
-                    {% endfor %}
-                  </optgroup>
-                  <optgroup label="Google Gemini · Direct">
-                    {% for key, item in translation_profiles.items() %}
-                      {% if item.provider == "gemini" %}
-                        <option value="{{ key }}"
-                                data-provider="gemini"
-                                {% if key == prefs.translation_profile %}selected{% endif %}>{{ item.name }}</option>
-                      {% endif %}
-                    {% endfor %}
-                  </optgroup>
-                </select>
-                <p id="provider-hint" class="helper provider-hint"></p>
-                <div id="custom-model-field"
-                     class="custom-model-box"
-                     {% if prefs.translation_profile != 'openrouter/custom' %}hidden{% endif %}>
-                  <label for="custom-model">OpenRouter model ID</label>
-                  <input id="custom-model"
-                         name="custom_model"
-                         value="{{ prefs.custom_model }}"
-                         placeholder="provider/model"
-                         maxlength="160"
-                         list="openrouter-models">
-                  <datalist id="openrouter-models">
-                  </datalist>
-                  <button class="text-button"
-                          type="button"
-                          id="load-models">Browse available models</button>
-                  <p id="model-status"
-                     class="helper"
-                     role="status">Choose a text model with structured-output support.</p>
-                </div>
-                <div class="label-row">
-                  <label for="language-search">Translate into</label>
-                  <span id="language-count"
-                        class="label-note">{{ prefs.languages|length }} / 5</span>
-                </div>
-                <div id="selected-languages-chips"
-                     class="selected-chips"
-                     aria-label="Selected target languages"></div>
-                <input id="language-search"
-                       type="search"
-                       placeholder="Search languages…"
-                       autocomplete="off">
-                <div id="language-list" class="language-list">
-                  {% for code, language in languages.items() %}
-                    <label class="language-option" data-language="{{ language.name|lower }}">
-                      <input type="checkbox"
-                             name="languages"
-                             value="{{ code }}"
-                             data-name="{{ language.name }}"
-                             {% if code in prefs.languages %}checked{% endif %}>
-                      <span>{{ language.name }}</span>
-                      <span class="language-code">{{ code }}</span>
-                    </label>
-                  {% endfor %}
-                </div>
-                <p id="language-empty" class="helper" hidden>No matching languages.</p>
-                <label for="lyrics-provider">Lyrics source</label>
-                <select id="lyrics-provider" name="lyrics_provider">
-                  {% for key, name in providers.items() %}
-                    <option value="{{ key }}"
-                            {% if key == prefs.lyrics_provider %}selected{% endif %}>{{ name }}</option>
-                  {% endfor %}
-                </select>
-                <button type="submit" class="button secondary full">Save settings</button>
-                <p id="settings-status"
-                   class="helper"
-                   role="status">Settings stay on this device.</p>
-              </form>
-            </section>
-            <details class="panel setup-panel">
-              <summary>
-                <span>Connections &amp; setup</span>
-                <svg class="chevron"
-                     width="15"
-                     height="15"
-                     viewBox="0 0 24 24"
-                     fill="none"
-                     stroke="currentColor"
-                     stroke-width="2"
-                     stroke-linecap="round"
-                     stroke-linejoin="round"
-                     aria-hidden="true">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-              </summary>
-              <ul class="connection-list">
-                <li>
-                  <span>Spotify</span>
-                  <span class="connection-state {{ 'is-ready' if spotify_configured else '' }}">
-                    {{ 'Configured' if spotify_configured else 'Not configured' }}
-                  </span>
-                </li>
-                <li>
-                  <span>OpenRouter</span>
-                  <span class="connection-state {{ 'is-ready' if openrouter_configured else '' }}">
-                    {{ 'Key added' if openrouter_configured else 'Key needed' }}
-                  </span>
-                </li>
-                <li>
-                  <span>Gemini</span>
-                  <span class="connection-state {{ 'is-ready' if gemini_configured else '' }}">
-                    {{ 'Key added' if gemini_configured else 'Key needed' }}
-                  </span>
-                </li>
-              </ul>
-              <p class="helper">Add credentials to your local <code>.env</code> file, then restart. Search and demo work without keys.</p>
-              <p class="helper">AI requests run through your chosen provider only when you click Translate or Add IPA.</p>
-              <a class="setup-link"
-                 href="https://github.com/s04/lingolyrics#setup"
-                 target="_blank"
-                 rel="noreferrer">Setup guide ↗</a>
-            </details>
-          </aside>
-          <div class="listening-column">
-            <div id="notice" role="status" aria-live="polite"></div>
-            <div id="busy" class="htmx-indicator" role="status">
-              <span class="busy-spinner" aria-hidden="true"></span>
-              <span>Working on your song…</span>
-            </div>
-            <section id="workspace"
-                     class="panel workspace"
-                     aria-label="Lyrics workspace"
-                     tabindex="-1">
-              {% include "components/workspace.html" %}
-            </section>
-          </div>
+      </div>
+    </header>
+    <main class="stage-wrap">
+      <div class="stage-feedback">
+        <div id="notice" role="status" aria-live="polite"></div>
+        <div id="busy" class="htmx-indicator" role="status">
+          <span class="busy-spinner" aria-hidden="true"></span>
+          <span>Working on your song…</span>
         </div>
-      </main>
-      <footer class="app-footer">
-        <span>LingoLyrics · Local listening studio</span>
-        <a href="https://github.com/s04/lingolyrics"
-           target="_blank"
-           rel="noreferrer">Open source on GitHub ↗</a>
-      </footer>
-    </div>
+      </div>
+      <section id="workspace"
+               class="workspace"
+               aria-label="Lyrics workspace"
+               tabindex="-1">
+        {% include "components/workspace.html" %}
+      </section>
+    </main>
+    <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+    <aside id="search-drawer"
+           class="drawer"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="search-drawer-title"
+           hidden>
+      <div class="drawer-header">
+        <h2 id="search-drawer-title">Find a song</h2>
+        <button class="icon-btn"
+                type="button"
+                data-close-drawer
+                aria-label="Close song finder">
+          <svg width="16"
+               height="16"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="2"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="drawer-body">
+        <button class="btn primary full"
+                type="button"
+                hx-get="/get-song-and-lyrics"
+                hx-target="#workspace"
+                hx-disabled-elt="this"
+                data-close-on-swap>
+          <svg width="15"
+               height="15"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="2"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               aria-hidden="true">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+          Load from Spotify
+        </button>
+        <p class="field-hint">Pull the currently playing Spotify track with synchronized timestamps.</p>
+        <div class="drawer-divider">
+          <span>or search by title</span>
+        </div>
+        <form class="stack-form"
+              hx-post="/search"
+              hx-target="#workspace"
+              data-close-on-swap>
+          <label for="drawer-song-title">Song title</label>
+          <input id="drawer-song-title"
+                 name="title"
+                 placeholder="e.g. Imagine"
+                 required
+                 maxlength="200">
+          <label for="drawer-song-artist">Artist</label>
+          <input id="drawer-song-artist"
+                 name="artist"
+                 placeholder="e.g. John Lennon"
+                 required
+                 maxlength="200">
+          <button class="btn secondary full" type="submit">Find lyrics</button>
+        </form>
+        <button class="btn ghost full demo-drawer-btn"
+                type="button"
+                hx-post="/demo"
+                hx-target="#workspace"
+                data-close-on-swap>Try the French demo</button>
+      </div>
+    </aside>
+    <aside id="settings-drawer"
+           class="drawer"
+           role="dialog"
+           aria-modal="true"
+           aria-labelledby="settings-drawer-title"
+           hidden>
+      <div class="drawer-header">
+        <h2 id="settings-drawer-title">Studio settings</h2>
+        <button class="icon-btn"
+                type="button"
+                data-close-drawer
+                aria-label="Close settings">
+          <svg width="16"
+               height="16"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="2"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="drawer-body">
+        <form id="settings-form"
+              class="stack-form"
+              hx-post="/preferences"
+              hx-target="#settings-status"
+              data-openrouter-ready="{{ 'true' if openrouter_configured else 'false' }}"
+              data-gemini-ready="{{ 'true' if gemini_configured else 'false' }}">
+          <label for="profile">Translation model</label>
+          <select id="profile" name="profile">
+            <optgroup label="OpenRouter · Latest &amp; Cheap">
+              {% for key, item in translation_profiles.items() %}
+                {% if item.provider == "openrouter" %}
+                  <option value="{{ key }}"
+                          data-provider="openrouter"
+                          {% if key == prefs.translation_profile %}selected{% endif %}>{{ item.name }}</option>
+                {% endif %}
+              {% endfor %}
+            </optgroup>
+            <optgroup label="Google Gemini · Direct">
+              {% for key, item in translation_profiles.items() %}
+                {% if item.provider == "gemini" %}
+                  <option value="{{ key }}"
+                          data-provider="gemini"
+                          {% if key == prefs.translation_profile %}selected{% endif %}>{{ item.name }}</option>
+                {% endif %}
+              {% endfor %}
+            </optgroup>
+          </select>
+          <p id="provider-hint" class="field-hint provider-hint"></p>
+          <div id="custom-model-field"
+               class="custom-model-box"
+               {% if prefs.translation_profile != 'openrouter/custom' %}hidden{% endif %}>
+            <label for="custom-model">OpenRouter model ID</label>
+            <input id="custom-model"
+                   name="custom_model"
+                   value="{{ prefs.custom_model }}"
+                   placeholder="provider/model"
+                   maxlength="160"
+                   list="openrouter-models">
+            <datalist id="openrouter-models">
+            </datalist>
+            <button class="link-btn" type="button" id="load-models">Browse available models</button>
+            <p id="model-status"
+               class="field-hint"
+               role="status">Choose a text model with structured-output support.</p>
+          </div>
+          <div class="label-row">
+            <label for="language-search">Translate into</label>
+            <span id="language-count" class="mono-meta">{{ prefs.languages|length }} / 5</span>
+          </div>
+          <div id="selected-languages-chips"
+               class="selected-chips"
+               aria-label="Selected target languages"></div>
+          <input id="language-search"
+                 type="search"
+                 placeholder="Search languages…"
+                 autocomplete="off">
+          <div id="language-list" class="language-list">
+            {% for code, language in languages.items() %}
+              <label class="language-option" data-language="{{ language.name|lower }}">
+                <input type="checkbox"
+                       name="languages"
+                       value="{{ code }}"
+                       data-name="{{ language.name }}"
+                       {% if code in prefs.languages %}checked{% endif %}>
+                <span>{{ language.name }}</span>
+                <span class="language-code">{{ code }}</span>
+              </label>
+            {% endfor %}
+          </div>
+          <p id="language-empty" class="field-hint" hidden>No matching languages.</p>
+          <label for="lyrics-provider">Lyrics source</label>
+          <select id="lyrics-provider" name="lyrics_provider">
+            {% for key, name in providers.items() %}
+              <option value="{{ key }}"
+                      {% if key == prefs.lyrics_provider %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn primary full">Save settings</button>
+          <p id="settings-status" class="field-hint" role="status">Settings stay on this device.</p>
+        </form>
+        <div class="connections-block">
+          <p class="section-label">Connections</p>
+          <ul class="connection-list">
+            <li>
+              <span>OpenRouter</span>
+              <span class="conn-status {{ 'is-ready' if openrouter_configured else '' }}">
+                {{ 'Key added' if openrouter_configured else 'Key needed' }}
+              </span>
+            </li>
+            <li>
+              <span>Gemini</span>
+              <span class="conn-status {{ 'is-ready' if gemini_configured else '' }}">
+                {{ 'Key added' if gemini_configured else 'Key needed' }}
+              </span>
+            </li>
+            <li>
+              <span>Spotify</span>
+              <span class="conn-status {{ 'is-ready' if spotify_configured else '' }}">
+                {{ 'Configured' if spotify_configured else 'Not configured' }}
+              </span>
+            </li>
+          </ul>
+          <p class="field-hint">
+            Add keys to your local <code>.env</code> and restart.
+            <a class="inline-link"
+               href="https://github.com/s04/lingolyrics#setup"
+               target="_blank"
+               rel="noreferrer">Setup guide ↗</a>
+          </p>
+        </div>
+      </div>
+    </aside>
   </body>
 </html>

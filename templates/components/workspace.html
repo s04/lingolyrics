@@ -1,276 +1,273 @@
-<div class="workspace-top">
-  <span class="eyebrow">LISTENING ROOM</span>
-  <span class="badge {{ 'is-demo' if song and song.demo else 'is-loaded' if song else '' }}">
-    <span class="status-dot" aria-hidden="true"></span>
-    {{ 'DEMO SAMPLE' if song and song.demo else 'READY' if not song else 'LYRICS LOADED' }}
-  </span>
-</div>
 {% if song %}
-  <div id="song-container" class="song-header">
-    <div class="mini-record" id="mini-record" aria-hidden="true">
-      <div class="mini-record-label">
-        <span class="mini-record-spindle"></span>
-      </div>
-    </div>
-    <div class="song-heading">
-      <span class="eyebrow">{{ 'ORIGINAL SAMPLE' if song.demo else 'NOW STUDYING' }}</span>
-      <h1>{{ song.title }}</h1>
-      <p class="song-artist">{{ song.artist }}</p>
-      {% if song.translated_titles %}
-        <p class="translated-title">{{ song.translated_titles.values()|join(" / ") }}</p>
-      {% endif %}
-      <div class="song-meta">
-        <span class="meta-chip">{{ song.lyrics_source }}</span>
-        <span class="meta-chip {{ 'is-synced' if song.synced else '' }}">
-          {{ 'Synced timing' if song.synced else 'Plain text · no timing' }}
-        </span>
-        {% if song.original_languages %}
-          <span class="meta-chip is-lang">{{ song.original_languages|join(", ") }}</span>
-        {% endif %}
-      </div>
-    </div>
-  </div>
-  <div class="lyric-toolbar">
-    <div class="action-group">
-      <button class="button primary small"
-              type="button"
-              hx-post="/translate"
-              hx-target="#workspace"
-              hx-disabled-elt="this">
-        <svg width="14"
-             height="14"
-             viewBox="0 0 24 24"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="2.1"
-             stroke-linecap="round"
-             stroke-linejoin="round"
-             aria-hidden="true">
-          <path d="M5 8l6 6"></path>
-          <path d="M4 14l6-6 2-3"></path>
-          <path d="M2 5h12"></path>
-          <path d="M7 2h1"></path>
-          <path d="M22 22l-5-10-5 10"></path>
-          <path d="M14 18h6"></path>
-        </svg>
-        Translate
-      </button>
-      <button class="button quiet small"
-              type="button"
-              hx-post="/phonetics"
-              hx-target="#workspace"
-              hx-disabled-elt="this">Add IPA</button>
-      <button class="button quiet small"
-              type="button"
-              hx-post="/refresh-lyrics"
-              hx-target="#workspace"
-              hx-disabled-elt="this"
-              {% if song.demo %}disabled{% endif %}>Retry source</button>
-    </div>
-    <div class="action-group utility-group">
-      <button class="icon-button"
-              id="copy-lyrics"
-              type="button"
-              aria-label="Copy lyrics"
-              title="Copy lyrics">
-        <svg width="16"
-             height="16"
-             viewBox="0 0 24 24"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="2"
-             stroke-linecap="round"
-             stroke-linejoin="round"
-             aria-hidden="true">
-          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-        </svg>
-      </button>
-      <a class="icon-button"
-         href="{{ url_for('export_lyrics') }}"
-         download
-         aria-label="Download lyrics"
-         title="Download lyrics (.txt)">
-        <svg width="16"
-             height="16"
-             viewBox="0 0 24 24"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="2"
-             stroke-linecap="round"
-             stroke-linejoin="round"
-             aria-hidden="true">
-          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-          <polyline points="7 10 12 15 17 10"></polyline>
-          <line x1="12" y1="15" x2="12" y2="3"></line>
-        </svg>
-      </a>
-      <button class="icon-button"
-              id="focus-mode"
-              type="button"
-              aria-label="Toggle focus mode"
-              aria-pressed="false"
-              title="Focus mode">
-        <svg width="16"
-             height="16"
-             viewBox="0 0 24 24"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="2"
-             stroke-linecap="round"
-             stroke-linejoin="round"
-             aria-hidden="true">
-          <polyline points="15 3 21 3 21 9"></polyline>
-          <polyline points="9 21 3 21 3 15"></polyline>
-          <line x1="21" y1="3" x2="14" y2="10"></line>
-          <line x1="3" y1="21" x2="10" y2="14"></line>
-        </svg>
-      </button>
-    </div>
-  </div>
-  <div class="reading-bar">
-    <div class="reading-options">
-      <label class="toggle-pill">
-        <input type="checkbox" id="show-translations" checked>
-        <span>Translations</span>
-      </label>
-      <label class="toggle-pill">
-        <input type="checkbox" id="show-phonetics" checked>
-        <span>Pronunciation</span>
-      </label>
-      <label class="toggle-pill">
-        <input type="checkbox" id="follow-lyrics" checked>
-        <span>Follow along</span>
-      </label>
-    </div>
-    <div class="playback-controls">
-      {% if song.demo %}
-        <button class="button secondary small demo-play-btn"
-                id="demo-play"
-                type="button">▶ Play demo timer</button>
-      {% endif %}
-      <div id="playback-status" class="playback-status" role="status">
-        {{ 'Demo timing only · no audio' if song.demo else 'Read at your own pace' if not song.spotify_id else 'Connecting to Spotify playback…' }}
-      </div>
-    </div>
-  </div>
-  {% if song.synced %}
-    <div class="progress-track" aria-hidden="true">
-      <div class="progress-fill" id="playback-progress"></div>
-    </div>
-  {% endif %}
-  <div id="lyrics-container"
-       class="lyrics-scroll"
-       tabindex="0"
-       role="region"
-       aria-label="Song lyrics"
-       data-track-id="{{ song.spotify_id }}"
-       data-demo="{{ 'true' if song.demo else 'false' }}"
-       data-synced="{{ 'true' if song.synced else 'false' }}"
-       data-position="{{ song.current_position }}"
-       data-playing="{{ 'true' if song.is_playing else 'false' }}">
-    {% for line in song.lyrics %}
-      <div class="lyric-line" data-time="{{ line.time_seconds }}">
-        <span class="line-number">{{ '%02d'|format(loop.index) }}</span>
-        <div class="line-content">
-          <p class="original" dir="auto">{{ line.original or '♪' }}</p>
-          {% if line.phonetics %}
-            <p class="phonetics" dir="auto">
-              <span class="phonetics-tag">IPA</span>{{ line.phonetics }}
-            </p>
-          {% endif %}
-          {% for code, language in selected_languages.items() %}
-            <p class="translation-line" dir="auto">
-              <span class="translation-label">{{ code|upper }}</span>
-              <span class="translation-text">{{ line.translations.get(code, '') }}</span>
-            </p>
-          {% endfor %}
+  <div class="song-stage">
+    <header id="song-container" class="track-hero">
+      <div class="vinyl-disc" id="mini-record" aria-hidden="true">
+        <div class="vinyl-sheen"></div>
+        <div class="vinyl-center">
+          <span class="vinyl-spindle"></span>
         </div>
-        {% if song.synced %}
-          <span class="line-time">{{ '%02d:%02d'|format((line.time_seconds // 60)|int, (line.time_seconds % 60)|int) }}</span>
+      </div>
+      <div class="track-info">
+        <p class="track-kicker">
+          {{ 'Demo sample' if song.demo else song.lyrics_source }}
+          · {{ 'Synced' if song.synced else 'Plain text' }}
+          {% if song.original_languages %}· {{ song.original_languages|join(", ") }}{% endif %}
+        </p>
+        <h1>{{ song.title }}</h1>
+        <p class="track-artist">{{ song.artist }}</p>
+        {% if song.translated_titles %}
+          <p class="translated-title">{{ song.translated_titles.values()|join(" / ") }}</p>
         {% endif %}
       </div>
-    {% endfor %}
-  </div>
-  {% if stats %}
-    <div class="translation-stats">
-      {% for stat in stats %}
-        <span class="stat-pill">
-          <strong>{{ stat.language_name }}</strong>
-          · {{ 'cached' if stat.from_cache else '%.1fs'|format(stat.duration_seconds) }}
-          · {{ stat.translated_word_count }} words
-          {% if stat.translated_token_count %}· {{ stat.translated_token_count }} tokens{% endif %}
-        </span>
+    </header>
+    <div class="studio-bar">
+      <div class="bar-group">
+        <button class="btn primary small"
+                type="button"
+                hx-post="/translate"
+                hx-target="#workspace"
+                hx-disabled-elt="this">Translate</button>
+        <button class="btn ghost small"
+                type="button"
+                hx-post="/phonetics"
+                hx-target="#workspace"
+                hx-disabled-elt="this">Add IPA</button>
+        <button class="btn ghost small"
+                type="button"
+                hx-post="/refresh-lyrics"
+                hx-target="#workspace"
+                hx-disabled-elt="this"
+                {% if song.demo %}disabled{% endif %}>Retry source</button>
+      </div>
+      <div class="bar-group bar-right">
+        <div class="view-toggles" role="group" aria-label="Reading display">
+          <label class="toggle-chip">
+            <input type="checkbox" id="show-translations" checked>
+            <span>Translations</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="show-phonetics" checked>
+            <span>Pronunciation</span>
+          </label>
+          <label class="toggle-chip">
+            <input type="checkbox" id="follow-lyrics" checked>
+            <span>Follow along</span>
+          </label>
+        </div>
+        <div class="icon-group">
+          <button class="icon-btn"
+                  id="copy-lyrics"
+                  type="button"
+                  aria-label="Copy lyrics"
+                  title="Copy lyrics">
+            <svg width="15"
+                 height="15"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+          </button>
+          <a class="icon-btn"
+             href="{{ url_for('export_lyrics') }}"
+             download
+             aria-label="Download lyrics"
+             title="Download lyrics (.txt)">
+            <svg width="15"
+                 height="15"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+          </a>
+          <button class="icon-btn"
+                  id="focus-mode"
+                  type="button"
+                  aria-label="Toggle focus mode"
+                  aria-pressed="false"
+                  title="Focus mode">
+            <svg width="15"
+                 height="15"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="lyrics-container"
+         class="lyrics-sheet"
+         tabindex="0"
+         role="region"
+         aria-label="Song lyrics"
+         data-track-id="{{ song.spotify_id }}"
+         data-demo="{{ 'true' if song.demo else 'false' }}"
+         data-synced="{{ 'true' if song.synced else 'false' }}"
+         data-position="{{ song.current_position }}"
+         data-playing="{{ 'true' if song.is_playing else 'false' }}">
+      {% for line in song.lyrics %}
+        <div class="lyric-line" data-time="{{ line.time_seconds }}">
+          {% if song.synced %}
+            <span class="line-time">{{ '%02d:%02d'|format((line.time_seconds // 60)|int, (line.time_seconds % 60)|int) }}</span>
+          {% else %}
+            <span class="line-time">{{ '%02d'|format(loop.index) }}</span>
+          {% endif %}
+          <div class="line-content">
+            <p class="original" dir="auto">{{ line.original or '♪' }}</p>
+            {% if line.phonetics %}
+              <p class="phonetics" dir="auto">{{ line.phonetics }}</p>
+            {% endif %}
+            {% for code, language in selected_languages.items() %}
+              <p class="translation-line" dir="auto">
+                <span class="translation-label">{{ code|upper }}</span>
+                <span class="translation-text">{{ line.translations.get(code, '') }}</span>
+              </p>
+            {% endfor %}
+          </div>
+        </div>
       {% endfor %}
     </div>
-  {% endif %}
-{% else %}
-  <div class="welcome">
-    <div class="record-scene" aria-hidden="true">
-      <span class="orbit orbit-one"></span>
-      <span class="orbit orbit-two"></span>
-      <span class="floating-word word-one">bonjour</span>
-      <span class="floating-word word-two">hola</span>
-      <span class="floating-word word-three">こんにちは</span>
-      <span class="floating-word word-four">ciao</span>
-      <div class="record">
-        <div class="record-grooves"></div>
-        <div class="record-label">
-          <span>lingo
-            <br>
-          lyrics.</span>
-          <span class="record-spindle"></span>
+    {% if stats %}
+      <div class="translation-stats">
+        {% for stat in stats %}
+          <span>
+            {{ stat.language_name }} · {{ 'cached' if stat.from_cache else '%.1fs'|format(stat.duration_seconds) }} · {{ stat.translated_word_count }} words
+            {% if stat.translated_token_count %}· {{ stat.translated_token_count }} tokens{% endif %}
+          </span>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <div class="playback-dock">
+      <div class="dock-inner">
+        {% if song.demo %}
+          <button class="btn secondary small"
+                  id="demo-play"
+                  type="button">▶ Play demo timer</button>
+        {% endif %}
+        <div class="dock-track">
+          <div id="playback-status" class="playback-status" role="status">
+            {{ 'Demo timing only · no audio' if song.demo else 'Read at your own pace' if not song.spotify_id else 'Connecting to Spotify playback…' }}
+          </div>
+          {% if song.synced %}
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="playback-progress"></div>
+            </div>
+          {% endif %}
         </div>
       </div>
-      <div class="tonearm">
-        <span class="tonearm-pivot"></span>
-        <span class="tonearm-rod"></span>
-        <span class="tonearm-head"></span>
+    </div>
+  </div>
+{% else %}
+  <div class="welcome-stage">
+    <div class="hero-copy">
+      <h1>
+        Listen a little <em>closer.</em>
+      </h1>
+      <p>
+        Synchronized song lyrics, line-by-line translations, and IPA pronunciation in one distraction-free listening room.
+      </p>
+    </div>
+    <div class="spotlight-card">
+      <div class="spotlight-quick">
+        <button class="btn primary"
+                type="button"
+                hx-get="/get-song-and-lyrics"
+                hx-target="#workspace"
+                hx-disabled-elt="this">
+          <svg width="15"
+               height="15"
+               viewBox="0 0 24 24"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="2"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               aria-hidden="true">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+          </svg>
+          Load from Spotify
+        </button>
+        <button class="btn secondary"
+                type="button"
+                hx-post="/demo"
+                hx-target="#workspace">Take it for a spin →</button>
+      </div>
+      <div class="spotlight-divider">
+        <span>or search any song</span>
+      </div>
+      <form class="spotlight-search" hx-post="/search" hx-target="#workspace">
+        <div class="search-field">
+          <label for="song-title">Song title</label>
+          <input id="song-title"
+                 name="title"
+                 placeholder="Imagine"
+                 required
+                 maxlength="200">
+        </div>
+        <div class="search-field">
+          <label for="song-artist">Artist</label>
+          <input id="song-artist"
+                 name="artist"
+                 placeholder="John Lennon"
+                 required
+                 maxlength="200">
+        </div>
+        <button class="btn secondary search-submit" type="submit">Find lyrics</button>
+      </form>
+    </div>
+    <div class="sample-preview" aria-hidden="true">
+      <div class="preview-line is-active">
+        <span class="preview-time">00:00</span>
+        <div>
+          <p class="preview-original">La lumière entre dans la pièce</p>
+          <p class="preview-ipa">la ly.mjɛʁ ɑ̃tʁ dɑ̃ la pjɛs</p>
+          <p class="preview-translation">
+            <span>EN</span>The light comes into the room
+          </p>
+        </div>
+      </div>
+      <div class="preview-line">
+        <span class="preview-time">00:06</span>
+        <div>
+          <p class="preview-original">Et le jour commence doucement</p>
+          <p class="preview-ipa">e lə ʒuʁ kɔ.mɑ̃s du.sə.mɑ̃</p>
+          <p class="preview-translation">
+            <span>EN</span>And the day begins softly
+          </p>
+        </div>
       </div>
     </div>
-    <span class="eyebrow">SYNCHRONIZED LYRICS · AI TRANSLATION · IPA</span>
-    <h1>
-      There’s more to
-      <br>
-      your favorite <em>song.</em>
-    </h1>
-    <p class="welcome-copy">
-      Load the track playing on Spotify or search any title. Read every line with IPA pronunciation and side-by-side translations in up to five languages.
-    </p>
-    <div class="welcome-actions">
-      <button type="button"
-              class="button primary large"
-              hx-post="/demo"
-              hx-target="#workspace">
-        Take it for a spin
-        <svg width="15"
-             height="15"
-             viewBox="0 0 24 24"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="2.2"
-             stroke-linecap="round"
-             stroke-linejoin="round"
-             aria-hidden="true">
-          <line x1="5" y1="12" x2="19" y2="12"></line>
-          <polyline points="12 5 19 12 12 19"></polyline>
-        </svg>
-      </button>
-    </div>
-    <span class="no-account">Includes a French sample with English translation and IPA. No keys needed.</span>
-  </div>
-  <div class="welcome-steps">
-    <div class="welcome-step">
-      <span class="step-tag">01 · LOAD</span>
-      <p>Pull from Spotify or search by song and artist.</p>
-    </div>
-    <div class="welcome-step">
-      <span class="step-tag">02 · TRANSLATE</span>
-      <p>Translate into up to 5 languages with OpenRouter or Gemini.</p>
-    </div>
-    <div class="welcome-step">
-      <span class="step-tag">03 · STUDY</span>
-      <p>Toggle IPA and translations, follow synced lines, or export.</p>
-    </div>
+    <footer class="welcome-footer">
+      <button class="link-btn"
+              type="button"
+              data-open-settings>Configure model &amp; languages</button>
+      <span aria-hidden="true">·</span>
+      <a class="inline-link"
+         href="https://github.com/s04/lingolyrics"
+         target="_blank"
+         rel="noreferrer">GitHub ↗</a>
+    </footer>
   </div>
 {% endif %}

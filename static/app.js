@@ -5,6 +5,7 @@
   let reconnect = null;
   let tick = null;
   let cleanup = () => {};
+  let activeDrawer = null;
 
   const notice = (message) => {
     const box = document.getElementById("notice");
@@ -19,10 +20,10 @@
   };
 
   function applyTheme(theme) {
-    const dark = theme === "dark";
-    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    const light = theme === "light";
+    document.documentElement.dataset.theme = light ? "light" : "dark";
     const button = document.getElementById("theme-toggle");
-    if (button) button.setAttribute("aria-pressed", String(dark));
+    if (button) button.setAttribute("aria-pressed", String(light));
   }
 
   try {
@@ -34,7 +35,7 @@
 
   document.getElementById("theme-toggle")?.addEventListener("click", () => {
     const next =
-      document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme === "light" ? "dark" : "light";
     applyTheme(next);
     try {
       localStorage.setItem("lingolyrics-theme", next);
@@ -42,6 +43,52 @@
       /* ignore storage restrictions */
     }
   });
+
+  function closeDrawers() {
+    if (!activeDrawer) return;
+    activeDrawer.hidden = true;
+    activeDrawer = null;
+    document.getElementById("drawer-backdrop").hidden = true;
+  }
+
+  function openDrawer(id) {
+    closeDrawers();
+    const drawer = document.getElementById(id);
+    if (!drawer) return;
+    drawer.hidden = false;
+    activeDrawer = drawer;
+    document.getElementById("drawer-backdrop").hidden = false;
+    drawer.querySelector("input, select, button")?.focus();
+  }
+
+  document
+    .getElementById("open-search")
+    ?.addEventListener("click", () => openDrawer("search-drawer"));
+  document
+    .getElementById("open-settings")
+    ?.addEventListener("click", () => openDrawer("settings-drawer"));
+  document
+    .getElementById("drawer-backdrop")
+    ?.addEventListener("click", closeDrawers);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeDrawers();
+  });
+
+  function updateSettingsSummary() {
+    const select = document.getElementById("profile");
+    const summary = document.getElementById("settings-summary");
+    if (!select || !summary) return;
+    const raw = select.selectedOptions[0]?.textContent || "Settings";
+    const shortModel = raw.split("·")[0].trim();
+    const codes = [
+      ...document.querySelectorAll(
+        '#language-list input[type="checkbox"]:checked',
+      ),
+    ].map((input) => input.value.toUpperCase());
+    summary.textContent = codes.length
+      ? `${shortModel} · ${codes.slice(0, 2).join(", ")}${codes.length > 2 ? ` +${codes.length - 2}` : ""}`
+      : shortModel;
+  }
 
   function updateProviderHint() {
     const form = document.getElementById("settings-form");
@@ -95,6 +142,7 @@
         return chip;
       }),
     );
+    updateSettingsSummary();
   }
 
   function initializeLyrics() {
@@ -145,9 +193,8 @@
         shouldScroll &&
         document.getElementById("follow-lyrics")?.checked
       ) {
-        const top = active.offsetTop - container.offsetTop;
-        container.scrollTo({
-          top: Math.max(0, top - container.clientHeight / 3),
+        active.scrollIntoView({
+          block: "center",
           behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
             ? "instant"
             : "smooth",
@@ -296,6 +343,7 @@
     document.getElementById("custom-model-field").hidden =
       event.target.value !== "openrouter/custom";
     updateProviderHint();
+    updateSettingsSummary();
   });
 
   document.getElementById("settings-form").addEventListener("change", () => {
@@ -336,19 +384,32 @@
     });
 
   document.body.addEventListener("click", (event) => {
-    if (event.target.closest("[data-dismiss-notice]"))
+    if (event.target.closest("[data-dismiss-notice]")) {
       document.getElementById("notice").replaceChildren();
+    }
+    if (event.target.closest("[data-close-drawer]")) {
+      closeDrawers();
+    }
+    if (event.target.closest("[data-open-settings]")) {
+      openDrawer("settings-drawer");
+    }
   });
   document.body.addEventListener("htmx:beforeRequest", (event) => {
     document.getElementById("notice").replaceChildren();
-    if (event.detail.target.id === "workspace")
+    if (event.detail.target.id === "workspace") {
       document.getElementById("workspace").setAttribute("aria-busy", "true");
+    }
   });
   document.body.addEventListener("htmx:afterRequest", () =>
     document.getElementById("workspace").removeAttribute("aria-busy"),
   );
   document.body.addEventListener("htmx:afterSwap", (event) => {
-    if (event.detail.target.id === "workspace") initializeLyrics();
+    if (event.detail.target.id === "workspace") {
+      closeDrawers();
+      initializeLyrics();
+    } else if (event.detail.target.id === "notice") {
+      closeDrawers();
+    }
   });
   document.body.addEventListener("htmx:responseError", () =>
     notice(
