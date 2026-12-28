@@ -86,7 +86,7 @@
       ),
     ].map((input) => input.value.toUpperCase());
     summary.textContent = codes.length
-      ? `${shortModel} · ${codes.slice(0, 2).join(", ")}${codes.length > 2 ? ` +${codes.length - 2}` : ""}`
+      ? `${shortModel} (${codes.slice(0, 2).join(", ")}${codes.length > 2 ? ` +${codes.length - 2}` : ""})`
       : shortModel;
   }
 
@@ -104,12 +104,12 @@
     hint.classList.toggle("is-ready", ready);
     if (provider === "openrouter") {
       hint.textContent = ready
-        ? "OpenRouter API key detected."
-        : "Add OPENROUTER_API_KEY in .env to translate with OpenRouter.";
+        ? "OpenRouter API key detected"
+        : "Add OPENROUTER_API_KEY in .env to translate with OpenRouter";
     } else {
       hint.textContent = ready
-        ? "Gemini API key detected."
-        : "Add GEMINI_API_KEY in .env to translate directly with Gemini.";
+        ? "Gemini API key detected"
+        : "Add GEMINI_API_KEY in .env to translate directly with Gemini";
     }
   }
 
@@ -220,12 +220,12 @@
         syncedAt = performance.now();
         miniRecord?.classList.remove("is-spinning");
         if (progressFill) progressFill.style.width = "0%";
-        document.getElementById("demo-play").textContent = "▶ Play demo timer";
-        status.textContent = "Demo finished · play again to follow the words";
+        document.getElementById("demo-play").textContent = "Play demo timer";
+        status.textContent = "Demo finished, play again to follow the words";
         return;
       }
       if (playing) {
-        status.textContent = `${demo ? "Demo timer · no audio" : "Playing on Spotify"} · ${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, "0")}`;
+        status.textContent = `${demo ? "Demo timer, no audio" : "Playing on Spotify"} ${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, "0")}`;
       }
     }
 
@@ -278,9 +278,9 @@
       syncedAt = performance.now();
       playing = !playing;
       event.currentTarget.textContent = playing
-        ? "Ⅱ Pause demo timer"
-        : "▶ Play demo timer";
-      if (!playing) status.textContent = "Demo timer paused · no audio";
+        ? "Pause demo timer"
+        : "Play demo timer";
+      if (!playing) status.textContent = "Demo timer paused, no audio";
       update();
     });
 

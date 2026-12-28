@@ -109,7 +109,7 @@ uv pip compile --universal --python-version 3.12 --generate-hashes requirements.
 uv pip compile --universal --python-version 3.12 --generate-hashes requirements-dev.in -o requirements-dev.txt
 ```
 
-Runtime frontend assets are local; there are no CDN or external font requests. Self-hosted WOFF2 fonts (`Newsreader`, `Inter`, and `IBM Plex Mono`) live under `static/fonts/` with their OFL-1.1 license notice. Vendored HTMX keeps its license in `static/vendor/HTMX-LICENSE`. The turntable artwork is pure CSS, with both light and dark themes stored locally in `localStorage`. Original demo text is included in `demo.py`.
+Runtime frontend assets are local; there are no CDN or external font requests. Self-hosted WOFF2 fonts (`Geist` and `Geist Mono`) live under `static/fonts/` with their OFL-1.1 license notice. Vendored HTMX keeps its license in `static/vendor/HTMX-LICENSE`. Both dark and light themes are stored locally in `localStorage`. Original demo text is included in `demo.py`.
 
 The latest local results and live-integration limits are recorded in [docs/verification.md](docs/verification.md).
 
