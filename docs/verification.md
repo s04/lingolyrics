@@ -1,4 +1,16 @@
-# Verification — September 21–22, 2026
+# Verification
+
+## December 28, 2026 (UI redesign & OpenRouter model upgrade)
+
+- **90 Python tests passed** (92% statement coverage across application modules, Python 3.12), including coverage for the `openrouter/deepseek-v4.1-flash` default, Gemini-only fallback selection, and OpenRouter catalog pricing formatting.
+- **8 Playwright tests passed** across desktop Chromium (`1440px`) and mobile Chromium (`iPhone 13` / `390px`): repeated HTMX swaps, demo timer, click-to-seek lines, removable language chips, translation/IPA toggle pills, focus mode, light/dark theme toggle, clipboard copy, `.txt` export, and Axe accessibility audits.
+- Axe reported **zero serious or critical violations** across welcome, demo lyric reader, and dark mode views on desktop and mobile.
+- Live OpenRouter probe (`deepseek/deepseek-v4.1-flash-1214`, `$0.02/M` in, `$0.10/M` out, 67 structured-output endpoints): translated the 6-line original French demo to Spanish in `1.71s` (221 completion tokens) and detected `['French']` in `0.99s` with strict JSON schema validation.
+- Ruff lint/format, djLint template lint/format, ESLint, Prettier, and `git diff --check` all passed.
+
+---
+
+## September 21–22, 2026
 
 ## Automated checks
 

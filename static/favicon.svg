@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="#265d49"/><text x="14" y="46" fill="#f8f5ed" font-family="Georgia,serif" font-size="44">♪</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="16" fill="#1c5740"/>
+  <circle cx="32" cy="32" r="21" fill="#18241e"/>
+  <circle cx="32" cy="32" r="16" fill="none" stroke="#2d4036" stroke-width="1.5"/>
+  <circle cx="32" cy="32" r="12" fill="none" stroke="#2d4036" stroke-width="1.2"/>
+  <circle cx="32" cy="32" r="8.5" fill="#e9dfa8"/>
+  <circle cx="32" cy="32" r="2.4" fill="#18241e"/>
+</svg>

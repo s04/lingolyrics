@@ -13,7 +13,7 @@ from google.genai import types
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 import cache_service
-from model_catalog import DEFAULT_PROFILE
+from model_catalog import DEFAULT_MODEL
 from models import LyricLine, TranslationStats
 
 
@@ -54,7 +54,7 @@ class TranslationService:
     @staticmethod
     def _cache_key(operation, content, model_name, thinking_mode):
         payload = json.dumps(
-            [operation, content, model_name or DEFAULT_PROFILE, thinking_mode or "default"],
+            [operation, content, model_name or DEFAULT_MODEL, thinking_mode or "default"],
             ensure_ascii=False,
             sort_keys=True,
         )
@@ -68,7 +68,7 @@ class TranslationService:
         model_name=None,
         thinking_mode=None,
     ) -> tuple[ResponseType, int]:
-        model = model_name or DEFAULT_PROFILE
+        model = model_name or DEFAULT_MODEL
         if not self.configured(model):
             key = "OPENROUTER_API_KEY" if model.startswith("openrouter:") else "GEMINI_API_KEY"
             raise ValueError(f"Add {key} to .env and restart to use this model.")

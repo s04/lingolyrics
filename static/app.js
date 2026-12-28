@@ -5,14 +5,97 @@
   let reconnect = null;
   let tick = null;
   let cleanup = () => {};
+
   const notice = (message) => {
     const box = document.getElementById("notice");
     box.replaceChildren();
+    const wrap = document.createElement("div");
+    wrap.className = "notice-message";
+    wrap.setAttribute("role", "status");
     const p = document.createElement("p");
-    p.className = "notice-message";
     p.textContent = message;
-    box.append(p);
+    wrap.append(p);
+    box.append(wrap);
   };
+
+  function applyTheme(theme) {
+    const dark = theme === "dark";
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    const button = document.getElementById("theme-toggle");
+    if (button) button.setAttribute("aria-pressed", String(dark));
+  }
+
+  try {
+    const savedTheme = localStorage.getItem("lingolyrics-theme");
+    if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+  } catch {
+    /* ignore storage restrictions */
+  }
+
+  document.getElementById("theme-toggle")?.addEventListener("click", () => {
+    const next =
+      document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try {
+      localStorage.setItem("lingolyrics-theme", next);
+    } catch {
+      /* ignore storage restrictions */
+    }
+  });
+
+  function updateProviderHint() {
+    const form = document.getElementById("settings-form");
+    const select = document.getElementById("profile");
+    const hint = document.getElementById("provider-hint");
+    if (!form || !select || !hint) return;
+    const option = select.selectedOptions[0];
+    const provider = option?.dataset.provider || "openrouter";
+    const ready =
+      provider === "openrouter"
+        ? form.dataset.openrouterReady === "true"
+        : form.dataset.geminiReady === "true";
+    hint.classList.toggle("is-ready", ready);
+    if (provider === "openrouter") {
+      hint.textContent = ready
+        ? "OpenRouter API key detected."
+        : "Add OPENROUTER_API_KEY in .env to translate with OpenRouter.";
+    } else {
+      hint.textContent = ready
+        ? "Gemini API key detected."
+        : "Add GEMINI_API_KEY in .env to translate directly with Gemini.";
+    }
+  }
+
+  function renderSelectedLanguageChips() {
+    const tray = document.getElementById("selected-languages-chips");
+    const counter = document.getElementById("language-count");
+    if (!tray || !counter) return;
+    const checked = [
+      ...document.querySelectorAll(
+        '#language-list input[type="checkbox"]:checked',
+      ),
+    ];
+    counter.textContent = `${checked.length} / 5`;
+    tray.replaceChildren(
+      ...checked.map((input) => {
+        const chip = document.createElement("span");
+        chip.className = "lang-chip";
+        const label = document.createElement("span");
+        label.textContent = input.dataset.name || input.value.toUpperCase();
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "lang-chip-remove";
+        remove.setAttribute("aria-label", `Remove ${label.textContent}`);
+        remove.textContent = "×";
+        remove.addEventListener("click", () => {
+          input.checked = false;
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+        chip.append(label, remove);
+        return chip;
+      }),
+    );
+  }
 
   function initializeLyrics() {
     cleanup();
@@ -34,49 +117,87 @@
       document
         .getElementById(id)
         ?.addEventListener(event, handler, { signal: abort.signal });
+
     let position = Number(container.dataset.position) || 0;
     let playing = container.dataset.playing === "true";
     let syncedAt = performance.now();
     let active = null;
     const demo = container.dataset.demo === "true";
+    const synced = container.dataset.synced === "true";
     const status = document.getElementById("playback-status");
+    const progressFill = document.getElementById("playback-progress");
+    const miniRecord = document.getElementById("mini-record");
     const lines = [...container.querySelectorAll(".lyric-line")];
+    const totalDuration = lines.length
+      ? Number(lines.at(-1).dataset.time) + 6
+      : 0;
+
     const currentPosition = () =>
       position + (playing ? (performance.now() - syncedAt) / 1000 : 0);
+
+    function setActiveLine(line, shouldScroll) {
+      if (line === active) return;
+      active?.classList.remove("active");
+      active = line;
+      active?.classList.add("active");
+      if (
+        active &&
+        shouldScroll &&
+        document.getElementById("follow-lyrics")?.checked
+      ) {
+        const top = active.offsetTop - container.offsetTop;
+        container.scrollTo({
+          top: Math.max(0, top - container.clientHeight / 3),
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+            ? "instant"
+            : "smooth",
+        });
+      }
+    }
+
     function update() {
       const time = currentPosition();
-      if (container.dataset.synced !== "true") return;
+      miniRecord?.classList.toggle("is-spinning", playing);
+      if (!synced) return;
+      if (progressFill && totalDuration > 0) {
+        const pct = Math.max(0, Math.min(100, (time / totalDuration) * 100));
+        progressFill.style.width = `${pct.toFixed(1)}%`;
+      }
       const line = lines
         .filter((item) => Number(item.dataset.time) <= time)
         .at(-1);
-      if (line !== active) {
-        active?.classList.remove("active");
-        active = line;
-        active?.classList.add("active");
-        if (
-          active &&
-          document.getElementById("follow-lyrics").checked &&
-          playing
-        ) {
-          const top = active.offsetTop - container.offsetTop;
-          container.scrollTo({
-            top: Math.max(0, top - container.clientHeight / 3),
-            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-              ? "instant"
-              : "smooth",
-          });
-        }
-      }
-      if (demo && playing && time >= Number(lines.at(-1).dataset.time) + 6) {
+      setActiveLine(line || null, playing);
+      if (demo && playing && time >= totalDuration) {
         playing = false;
         position = 0;
         syncedAt = performance.now();
+        miniRecord?.classList.remove("is-spinning");
+        if (progressFill) progressFill.style.width = "0%";
         document.getElementById("demo-play").textContent = "▶ Play demo timer";
         status.textContent = "Demo finished · play again to follow the words";
+        return;
       }
-      if (playing)
+      if (playing) {
         status.textContent = `${demo ? "Demo timer · no audio" : "Playing on Spotify"} · ${Math.floor(time / 60)}:${String(Math.floor(time % 60)).padStart(2, "0")}`;
+      }
     }
+
+    lines.forEach((line) => {
+      line.addEventListener(
+        "click",
+        () => {
+          if (demo && synced) {
+            position = Number(line.dataset.time) || 0;
+            syncedAt = performance.now();
+            update();
+          } else {
+            setActiveLine(line, false);
+          }
+        },
+        { signal: abort.signal },
+      );
+    });
+
     on("show-translations", "change", (event) =>
       container.classList.toggle("hide-translations", !event.target.checked),
     );
@@ -89,7 +210,7 @@
     });
     document
       .getElementById("focus-mode")
-      .setAttribute(
+      ?.setAttribute(
         "aria-pressed",
         String(document.body.classList.contains("focus-mode")),
       );
@@ -115,6 +236,7 @@
       if (!playing) status.textContent = "Demo timer paused · no audio";
       update();
     });
+
     function connect() {
       if (abort.signal.aborted) return;
       socket = new WebSocket(
@@ -133,6 +255,7 @@
           status.textContent =
             data.error ||
             "Spotify changed tracks. Load from Spotify to follow the new song.";
+          miniRecord?.classList.remove("is-spinning");
           return;
         }
         position = Number(data.position) || 0;
@@ -144,10 +267,12 @@
       socket.onclose = () => {
         position = currentPosition();
         playing = false;
+        miniRecord?.classList.remove("is-spinning");
         status.textContent = "Playback disconnected. Reconnecting…";
         reconnect = setTimeout(connect, 5000);
       };
     }
+
     if (!demo && container.dataset.trackId) connect();
     tick = setInterval(update, 250);
     update();
@@ -166,14 +291,19 @@
       });
       document.getElementById("language-empty").hidden = visible > 0;
     });
+
   document.getElementById("profile").addEventListener("change", (event) => {
     document.getElementById("custom-model-field").hidden =
       event.target.value !== "openrouter/custom";
+    updateProviderHint();
   });
+
   document.getElementById("settings-form").addEventListener("change", () => {
+    renderSelectedLanguageChips();
     document.getElementById("settings-status").textContent =
       "Unsaved changes. Save before translating.";
   });
+
   document
     .getElementById("load-models")
     .addEventListener("click", async (event) => {
@@ -188,7 +318,9 @@
         const options = data.models.map((model) => {
           const option = document.createElement("option");
           option.value = model.id;
-          option.label = model.name;
+          option.label = model.price
+            ? `${model.name} (${model.price})`
+            : model.name;
           return option;
         });
         document
@@ -202,6 +334,7 @@
         button.disabled = false;
       }
     });
+
   document.body.addEventListener("click", (event) => {
     if (event.target.closest("[data-dismiss-notice]"))
       document.getElementById("notice").replaceChildren();
@@ -236,5 +369,8 @@
       socket.close();
     }
   });
+
+  updateProviderHint();
+  renderSelectedLanguageChips();
   initializeLyrics();
 })();

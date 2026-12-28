@@ -50,13 +50,18 @@ Playback follows the loaded Spotify track. When Spotify changes tracks, the app 
 
 ## Gemini and OpenRouter
 
-The curated Gemini catalog was checked against [Google's model documentation](https://ai.google.dev/gemini-api/docs/models) on September 21, 2026. It replaces the retired 2025 previews. The default is Gemini 3.1 Flash-Lite; other Flash generations and Gemini 3.1 Pro preview are available. Availability and pricing depend on your account and can change.
+OpenRouter is the default provider and ships with curated low-cost models verified against OpenRouter's live catalog on December 28, 2026 (all with text output and strict `structured_outputs` support):
 
-OpenRouter supports:
+- **DeepSeek V4.1 Flash** (`deepseek/deepseek-v4.1-flash-1214`, default): `$0.02/M` input, `$0.10/M` output.
+- **Qwen4 35B A3B** (`qwen/qwen4-35b-a3b`): `$0.02/M` input, `$0.15/M` output.
+- **Mistral 5 Nano** (`mistralai/mistral-5-nano`): `$0.042/M` input, `$0.12/M` output.
+- **Tencent Hy4.1 Flash** (`tencent/hy4.1-flash`): `$0.035/M` input, `$0.14/M` output.
+- **Claude Haiku 5.5** (`anthropic/claude-haiku-5.5`): `$0.10/M` input, `$0.50/M` output.
+- **Free router** (`openrouter/free`): requests the `$0` free router (an OpenRouter key is still required; capacity and rate limits vary).
+- **Auto router** (`openrouter/auto`): lets OpenRouter pick a paid model automatically.
+- **Custom model**: enter `provider/model`, or choose **Browse available models** to load the live catalog with pricing filtered for text and structured-output support.
 
-- **Free models**: requests the `openrouter/free` router. A key is still required; capacity and rate limits vary.
-- **Auto (paid)**: uses `openrouter/auto`.
-- **Custom model**: enter `provider/model`, or choose **Browse available models** to load the current catalog filtered for text output and structured-output support.
+If only `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) is configured, LingoLyrics selects **Gemini 3.1 Flash-Lite** automatically; other Gemini 3.5 to 3.8 Flash tiers and Gemini 3.1 Pro preview remain available in the model picker. Availability and pricing depend on your account and can change.
 
 The app uses JSON schemas and validates response shape and line counts before replacing displayed lyrics. OpenRouter providers must support the requested parameters; unsupported model routes return an actionable error instead of silently dropping validation. Models can refuse lyrics or fail to translate accurately. Model changes produce distinct cache entries. [OpenRouter structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs).
 
@@ -104,7 +109,7 @@ uv pip compile --universal --python-version 3.12 --generate-hashes requirements.
 uv pip compile --universal --python-version 3.12 --generate-hashes requirements-dev.in -o requirements-dev.txt
 ```
 
-Runtime frontend assets are local; there are no CDN or font requests. Vendored HTMX keeps its license in `static/vendor/HTMX-LICENSE`. The interface illustration is CSS. Original demo text is included in `demo.py`.
+Runtime frontend assets are local; there are no CDN or external font requests. Self-hosted WOFF2 fonts (`Newsreader`, `Inter`, and `IBM Plex Mono`) live under `static/fonts/` with their OFL-1.1 license notice. Vendored HTMX keeps its license in `static/vendor/HTMX-LICENSE`. The turntable artwork is pure CSS, with both light and dark themes stored locally in `localStorage`. Original demo text is included in `demo.py`.
 
 The latest local results and live-integration limits are recorded in [docs/verification.md](docs/verification.md).
 

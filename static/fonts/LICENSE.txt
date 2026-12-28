@@ -1,0 +1,5 @@
+Self-hosted fonts bundled in this directory are licensed under the SIL Open Font License 1.1 (OFL-1.1):
+
+- Newsreader (Production Type) - https://github.com/productiontype/Newsreader
+- Inter (Rasmus Andersson) - https://github.com/rsms/inter
+- IBM Plex Mono (IBM Corp.) - https://github.com/IBM/plex

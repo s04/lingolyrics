@@ -83,6 +83,54 @@ test("language filter, saved settings, custom provider and failure state", async
   await page.getByRole("button", { name: "Load from Spotify" }).click();
   await expect(page.locator("#notice")).toContainText("Spotify credentials");
   await expect(page.locator(".lyric-line")).toHaveCount(6);
+  // Restore defaults so subsequent tests and projects start cleanly.
+  await page.getByRole("button", { name: "Remove French" }).click();
+  await page
+    .getByLabel("Translation model", { exact: true })
+    .selectOption("openrouter/deepseek-v4.1-flash");
+  await page.getByRole("button", { name: "Save settings" }).click();
+  await expect(page.locator("#settings-status")).toContainText(
+    "Settings saved.",
+  );
+});
+
+test("theme toggle, language chips, default cheap OpenRouter model and line click", async ({
+  page,
+}) => {
+  const AxeBuilder = require("@axe-core/playwright").default;
+  await page.goto("/");
+  await expect(
+    page.getByLabel("Translation model", { exact: true }),
+  ).toHaveValue("openrouter/deepseek-v4.1-flash");
+  await expect(
+    page.locator("#selected-languages-chips .lang-chip"),
+  ).toHaveCount(1);
+  await page.getByRole("button", { name: "Remove English" }).click();
+  await expect(
+    page.locator("#selected-languages-chips .lang-chip"),
+  ).toHaveCount(0);
+  await expect(page.locator("#language-count")).toHaveText("0 / 5");
+  await page.getByRole("button", { name: /Try the demo/ }).click();
+  await expect(page.locator(".lyric-line")).toHaveCount(6);
+  await page.locator(".lyric-line").nth(2).click();
+  await expect(page.locator(".lyric-line").nth(2)).toHaveClass(/active/);
+  const themeBtn = page.getByRole("button", { name: "Switch color theme" });
+  await themeBtn.click();
+  await expect(themeBtn).toHaveAttribute("aria-pressed", "true");
+  const darkAxe = await new AxeBuilder({ page }).analyze();
+  expect(
+    darkAxe.violations
+      .filter((item) => ["serious", "critical"].includes(item.impact))
+      .map((item) => ({
+        id: item.id,
+        nodes: item.nodes.map((node) => ({
+          target: node.target,
+          message: node.failureSummary,
+        })),
+      })),
+  ).toEqual([]);
+  await themeBtn.click();
+  await expect(themeBtn).toHaveAttribute("aria-pressed", "false");
 });
 
 test("welcome and lyric reader have no serious accessibility violations", async ({

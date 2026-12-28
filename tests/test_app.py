@@ -288,6 +288,54 @@ def test_openrouter_catalog_filters_structured_text_models(client, monkeypatch):
     assert client.get("/models/openrouter").json() == {"models": [{"id": "a/text", "name": "Text"}]}
 
 
+def test_openrouter_catalog_includes_pricing_when_available(client, monkeypatch):
+    import httpx
+
+    async def get(self, url):
+        return httpx.Response(
+            200,
+            json={
+                "data": [
+                    {
+                        "id": "deepseek/deepseek-v4.1-flash-1214",
+                        "name": "DeepSeek V4.1 Flash",
+                        "architecture": {"output_modalities": ["text"]},
+                        "supported_parameters": ["structured_outputs"],
+                        "pricing": {"prompt": "0.00000002", "completion": "0.0000001"},
+                    },
+                    {
+                        "id": "openrouter/free",
+                        "name": "Free Router",
+                        "architecture": {"output_modalities": ["text"]},
+                        "supported_parameters": ["structured_outputs"],
+                        "pricing": {"prompt": "0", "completion": "0"},
+                    },
+                ]
+            },
+            request=httpx.Request("GET", url),
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "get", get)
+    assert client.get("/models/openrouter").json() == {
+        "models": [
+            {
+                "id": "deepseek/deepseek-v4.1-flash-1214",
+                "name": "DeepSeek V4.1 Flash",
+                "price": "$0.02/$0.10 per 1M",
+            },
+            {"id": "openrouter/free", "name": "Free Router", "price": "Free"},
+        ]
+    }
+
+
+def test_default_profile_prefers_gemini_when_only_gemini_key_set(client, monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-only")
+    assert main.load_preferences()["translation_profile"] == main.DEFAULT_GEMINI_PROFILE
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-only")
+    assert main.load_preferences()["translation_profile"] == main.DEFAULT_OPENROUTER_PROFILE
+
+
 def test_openrouter_catalog_error(client, monkeypatch):
     import httpx
 

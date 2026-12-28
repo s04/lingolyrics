@@ -7,6 +7,7 @@ import httpx
 import pytest
 
 import cache_service
+from model_catalog import DEFAULT_GEMINI_PROFILE, DEFAULT_MODEL
 from models import LyricLine
 from translation_service import TranslationService
 
@@ -68,6 +69,26 @@ def test_openrouter_errors_do_not_expose_response(monkeypatch, status):
     assert "secret-test-value" not in str(caught.value)
 
 
+def test_default_model_uses_latest_cheap_openrouter(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-only")
+    assert DEFAULT_MODEL == "openrouter:deepseek/deepseek-v4.1-flash-1214"
+
+    async def post(self, url, **kwargs):
+        assert kwargs["json"]["model"] == "deepseek/deepseek-v4.1-flash-1214"
+        return httpx.Response(
+            200,
+            json={
+                "choices": [{"message": {"content": json.dumps({"translations": ["Hello"]})}}],
+                "usage": {"completion_tokens": 5},
+            },
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    translated, stats = asyncio.run(TranslationService().translate_to_language(lines(), "English"))
+    assert translated == ["Hello"]
+    assert stats.translated_token_count == 5
+
+
 def test_gemini_response_without_usage(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-only")
     service = TranslationService()
@@ -77,7 +98,9 @@ def test_gemini_response_without_usage(monkeypatch):
     service.client = SimpleNamespace(
         aio=SimpleNamespace(models=SimpleNamespace(generate_content=generate))
     )
-    result, stats = asyncio.run(service.translate_to_language(lines(), "English"))
+    result, stats = asyncio.run(
+        service.translate_to_language(lines(), "English", model_name=DEFAULT_GEMINI_PROFILE)
+    )
     assert result == ["Hello"]
     assert stats.translated_token_count == 0
 
@@ -93,7 +116,11 @@ def test_line_mismatch_does_not_mutate_or_cache(monkeypatch):
     )
     original = lines()
     with pytest.raises(ValueError, match="wrong number"):
-        asyncio.run(service.translate_lyrics("Title", "Artist", original, {"en": "English"}))
+        asyncio.run(
+            service.translate_lyrics(
+                "Title", "Artist", original, {"en": "English"}, model_name=DEFAULT_GEMINI_PROFILE
+            )
+        )
     assert original[0].translations == {}
     assert not cache_service.CACHE_DIR.exists()
 
@@ -200,4 +227,6 @@ def test_malformed_ai_response(monkeypatch, text):
         )
     )
     with pytest.raises(ValueError, match="invalid response"):
-        asyncio.run(service.translate_to_language(lines(), "English"))
+        asyncio.run(
+            service.translate_to_language(lines(), "English", model_name=DEFAULT_GEMINI_PROFILE)
+        )

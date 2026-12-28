@@ -20,7 +20,12 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from demo import demo_song
 from lyrics_service import PROVIDERS, InstrumentalTrack
-from model_catalog import DEFAULT_PROFILE, TRANSLATION_PROFILES
+from model_catalog import (
+    DEFAULT_GEMINI_PROFILE,
+    DEFAULT_OPENROUTER_PROFILE,
+    DEFAULT_PROFILE,
+    TRANSLATION_PROFILES,
+)
 from models import Song
 from spotify_service import SpotifyService
 from translation_service import TranslationService
@@ -67,12 +72,14 @@ SUPPORTED_LANGUAGES = load_languages_from_csv(BASE_DIR / "data" / "Languages.csv
 
 
 def load_preferences():
+    has_openrouter = bool(os.getenv("OPENROUTER_API_KEY"))
+    has_gemini = bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))
+    default_profile = (
+        DEFAULT_GEMINI_PROFILE if has_gemini and not has_openrouter else DEFAULT_OPENROUTER_PROFILE
+    )
     defaults = {
         "languages": ["en"],
-        "translation_profile": "openrouter/free"
-        if os.getenv("OPENROUTER_API_KEY")
-        and not (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))
-        else DEFAULT_PROFILE,
+        "translation_profile": default_profile,
         "custom_model": "",
         "lyrics_provider": "auto",
     }
@@ -186,6 +193,21 @@ def root(request: Request):
     )
 
 
+def _format_openrouter_price(pricing) -> str | None:
+    if not isinstance(pricing, dict):
+        return None
+    try:
+        prompt = float(pricing["prompt"]) * 1_000_000
+        completion = float(pricing["completion"]) * 1_000_000
+    except (KeyError, TypeError, ValueError):
+        return None
+    if prompt < 0 or completion < 0:
+        return None
+    if prompt == 0 and completion == 0:
+        return "Free"
+    return f"${prompt:.2f}/${completion:.2f} per 1M"
+
+
 @app.get("/models/openrouter")
 async def openrouter_models():
     try:
@@ -193,17 +215,18 @@ async def openrouter_models():
             response = await client.get("https://openrouter.ai/api/v1/models")
             response.raise_for_status()
             models = response.json()["data"]
-        return {
-            "models": sorted(
-                [
-                    {"id": item["id"], "name": item["name"]}
-                    for item in models
-                    if "text" in item.get("architecture", {}).get("output_modalities", [])
-                    and "structured_outputs" in item.get("supported_parameters", [])
-                ],
-                key=lambda item: item["name"],
-            )
-        }
+        catalog = []
+        for item in models:
+            if "text" not in item.get("architecture", {}).get(
+                "output_modalities", []
+            ) or "structured_outputs" not in item.get("supported_parameters", []):
+                continue
+            entry = {"id": item["id"], "name": item["name"]}
+            price = _format_openrouter_price(item.get("pricing"))
+            if price:
+                entry["price"] = price
+            catalog.append(entry)
+        return {"models": sorted(catalog, key=lambda item: item["name"])}
     except (httpx.HTTPError, ValueError, KeyError, TypeError):
         return JSONResponse({"error": "Model catalog unavailable."}, status_code=502)
 
@@ -213,8 +236,10 @@ def health():
     return {
         "status": "ok",
         "spotify_configured": spotify_service.configured,
-        "gemini_configured": translation_service.configured(DEFAULT_PROFILE),
-        "openrouter_configured": translation_service.configured("openrouter:openrouter/free"),
+        "gemini_configured": translation_service.configured(DEFAULT_GEMINI_PROFILE),
+        "openrouter_configured": translation_service.configured(
+            TRANSLATION_PROFILES[DEFAULT_OPENROUTER_PROFILE]["model"]
+        ),
     }
 
 
